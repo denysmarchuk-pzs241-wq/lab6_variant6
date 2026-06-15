@@ -1,0 +1,69 @@
+@startuml Lab6_Variant6_SequenceDiagram
+title Sequence Diagram — Варіант 6: Отримання захищених даних\n(Auth Service + Resource API, N=6)
+
+skinparam sequenceArrowThickness 2
+skinparam roundcorner 5
+skinparam sequenceParticipant underline
+
+actor "Клієнт\n(Postman)" as Client
+participant "Resource API\n:9006" as ResourceAPI
+participant "Auth Service\n:8006" as AuthService
+database "Secure\nData Store" as DB
+
+== Крок 1: Автентифікація ==
+
+Client -> AuthService : POST /login\n{username: "admin", password: "secret123"}
+activate AuthService
+AuthService -> AuthService : Перевірка облікових даних\n(user_id = 601)
+AuthService --> Client : 200 OK\n{student_id: 6, token: "token-6-601", user_id: 601}
+deactivate AuthService
+
+== Крок 2: Отримання захищених даних ==
+
+Client -> ResourceAPI : GET /secure-data?token=token-6-601
+activate ResourceAPI
+
+ResourceAPI -> AuthService : GET /validate-token?token=token-6-601
+activate AuthService
+AuthService -> AuthService : Пошук токена у сховищі\n(valid → user_id=601, role="admin")
+AuthService --> ResourceAPI : 200 OK\n{student_id: 6, valid: true, user_id: 601, role: "admin"}
+deactivate AuthService
+
+ResourceAPI -> DB : Читання захищених ресурсів
+activate DB
+DB --> ResourceAPI : [resource_601, resource_602, resource_603]
+deactivate DB
+
+ResourceAPI --> Client : 200 OK\n{student_id: 6, authenticated_as: 601,\nrole: "admin", resources: [...]}
+deactivate ResourceAPI
+
+== Крок 3: Оновлення захищеного ресурсу ==
+
+Client -> ResourceAPI : POST /update-data?token=token-6-601\n{resource_id: 601, new_content: "..."}
+activate ResourceAPI
+
+ResourceAPI -> AuthService : GET /validate-token?token=token-6-601
+activate AuthService
+AuthService --> ResourceAPI : 200 OK {valid: true, role: "admin"}
+deactivate AuthService
+
+ResourceAPI -> DB : Оновлення resource_id=601
+activate DB
+DB --> ResourceAPI : OK (запис збережено)
+deactivate DB
+
+ResourceAPI --> Client : 200 OK\n{student_id: 6, message: "Resource updated successfully", log: {...}}
+deactivate ResourceAPI
+
+== Крок 4: Спроба без токена (негативний сценарій) ==
+
+Client -> ResourceAPI : GET /secure-data?token=invalid-token
+activate ResourceAPI
+ResourceAPI -> AuthService : GET /validate-token?token=invalid-token
+activate AuthService
+AuthService --> ResourceAPI : 403 Forbidden\n{"detail": "Invalid or expired token"}
+deactivate AuthService
+ResourceAPI --> Client : 403 Forbidden\n{"detail": "Access denied: invalid token"}
+deactivate ResourceAPI
+
+@enduml

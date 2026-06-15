@@ -1,0 +1,207 @@
+{
+  "info": {
+    "name": "Lab6_Microservices_N6",
+    "_postman_id": "lab6-variant6-n6",
+    "description": "Лабораторна робота 6 — Варіант 6: Auth Service + Resource API. Студент N=6",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Login — отримати токен",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response contains student_id = 6', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json.student_id).to.eql(6);",
+              "});",
+              "pm.test('Response contains token', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json.token).to.be.a('string');",
+              "  pm.environment.set('auth_token', json.token);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"secret123\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8006/login",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8006",
+          "path": ["login"]
+        }
+      }
+    },
+    {
+      "name": "2. Validate Token — перевірити токен",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response contains student_id = 6', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json.student_id).to.eql(6);",
+              "});",
+              "pm.test('Token is valid', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json.valid).to.be.true;",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8006/validate-token?token=token-6-601",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8006",
+          "path": ["validate-token"],
+          "query": [{"key": "token", "value": "token-6-601"}]
+        }
+      }
+    },
+    {
+      "name": "3. GET /secure-data — захищені дані (з токеном)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response contains student_id = 6', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json.student_id).to.eql(6);",
+              "});",
+              "pm.test('Resources list is present', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json.resources).to.be.an('array');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:9006/secure-data?token=token-6-601",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "9006",
+          "path": ["secure-data"],
+          "query": [{"key": "token", "value": "token-6-601"}]
+        }
+      }
+    },
+    {
+      "name": "4. POST /update-data — оновити ресурс (адмін)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// Спочатку отримуємо токен через login",
+              "const loginResp = pm.sendRequest({",
+              "  url: 'http://localhost:8006/login',",
+              "  method: 'POST',",
+              "  header: {'Content-Type': 'application/json'},",
+              "  body: { mode: 'raw', raw: JSON.stringify({username:'admin', password:'secret123'}) }",
+              "}, function(err, res) {",
+              "  if (!err) { pm.environment.set('auth_token', res.json().token); }",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response contains student_id = 6', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json.student_id).to.eql(6);",
+              "});",
+              "pm.test('Update successful', function () {",
+              "  var json = pm.response.json();",
+              "  pm.expect(json.message).to.include('successfully');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"resource_id\": 601,\n  \"new_content\": \"Оновлені фінансові дані Q1 — версія 2\"\n}"
+        },
+        "url": {
+          "raw": "http://localhost:9006/update-data?token=token-6-601",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "9006",
+          "path": ["update-data"],
+          "query": [{"key": "token", "value": "token-6-601"}]
+        }
+      }
+    },
+    {
+      "name": "5. GET /secure-data — відмова без токена (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 403 for invalid token', function () {",
+              "  pm.response.to.have.status(403);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:9006/secure-data?token=invalid-token",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "9006",
+          "path": ["secure-data"],
+          "query": [{"key": "token", "value": "invalid-token"}]
+        }
+      }
+    }
+  ]
+}

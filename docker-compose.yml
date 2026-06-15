@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  auth-service-06:
+    build: ./auth_service
+    ports:
+      - "8006:8000"   # 8000 + N (N=6)
+    environment:
+      - STUDENT_N=6
+    networks:
+      - lab-network
+
+  resource-api-06:
+    build: ./resource_api
+    ports:
+      - "9006:8000"   # 9000 + N (N=6)
+    environment:
+      - STUDENT_N=6
+    depends_on:
+      - auth-service-06
+    networks:
+      - lab-network
+
+networks:
+  lab-network:
+    driver: bridge
